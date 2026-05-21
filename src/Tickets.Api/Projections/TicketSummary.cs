@@ -31,4 +31,11 @@ public class TicketSummaryProjection : SingleStreamProjection<TicketSummary>
             Status = nameof(TicketStatus.Resolved),
             LastUpdatedAt = @event.ResolvedAt
         };
+
+    public TicketSummary Apply(TicketClosed @event, TicketSummary current) =>
+        current with
+        {
+            Status = nameof(TicketStatus.Closed),
+            LastUpdatedAt = @event.ClosedAt
+        };
 }
