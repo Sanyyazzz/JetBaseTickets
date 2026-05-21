@@ -56,6 +56,31 @@ public class TicketDeciderTests
         evt.Resolution.ShouldBe("fixed");
     }
 
+
+    [Fact]
+    public void Close_after_resolve_succeeds()
+    {
+        var ticket = Replay(
+            new TicketOpened("t", "d", Now),
+            new TicketAssigned("alice", Now),
+            new TicketResolved("r", Now));
+
+        var evt = TicketDecider.Close(ticket, new CloseTicket(Guid.NewGuid(), "fixed"), Now);
+
+        evt.Closing.ShouldBe("fixed");
+    }
+
+
+    [Fact]
+    public void Close_required_resolve_status_succeeds()
+    {
+        var ticket = Replay(
+            new TicketOpened("t", "d", Now));
+
+        Should.Throw<InvalidTicketCommandException>(() =>
+            TicketDecider.Close(ticket, new CloseTicket(Guid.NewGuid(), "fixed"), Now));
+    }
+
     private static Ticket Replay(params object[] events)
     {
         var ticket = new Ticket();
@@ -66,6 +91,7 @@ public class TicketDeciderTests
                 case TicketOpened o: ticket.Apply(o); break;
                 case TicketAssigned a: ticket.Apply(a); break;
                 case TicketResolved r: ticket.Apply(r); break;
+                case TicketClosed c: ticket.Apply(c); break;
             }
         }
         return ticket;

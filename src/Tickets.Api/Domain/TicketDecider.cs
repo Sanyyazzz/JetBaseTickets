@@ -12,7 +12,7 @@ public static class TicketDecider
 
     public static TicketAssigned Assign(Ticket ticket, AssignTicket cmd, DateTimeOffset now)
     {
-        if (ticket.Status is not (TicketStatus.Open or TicketStatus.Assigned))
+        if (ticket.Status is not (TicketStatus.Open or TicketStatus.Assigned or TicketStatus.Closed))
             throw new InvalidTicketCommandException(
                 $"Cannot assign a ticket in status {ticket.Status}.");
 
@@ -24,7 +24,7 @@ public static class TicketDecider
 
     public static TicketResolved Resolve(Ticket ticket, ResolveTicket cmd, DateTimeOffset now)
     {
-        if (ticket.Status != TicketStatus.Assigned)
+        if (ticket.Status is not TicketStatus.Assigned)
             throw new InvalidTicketCommandException(
                 $"Cannot resolve a ticket in status {ticket.Status}; ticket must be Assigned.");
 
@@ -32,6 +32,18 @@ public static class TicketDecider
             throw new InvalidTicketCommandException("Resolution is required.");
 
         return new TicketResolved(cmd.Resolution, now);
+    }
+
+    public static TicketClosed Close(Ticket ticket, CloseTicket cmd, DateTimeOffset now)
+    {
+        if (ticket.Status is not TicketStatus.Resolved)
+            throw new InvalidTicketCommandException(
+                $"Cannot close a ticket in status {ticket.Status}; ticket must be Resolved.");
+
+        if (string.IsNullOrWhiteSpace(cmd.Closing))
+            throw new InvalidTicketCommandException("Closing is required.");
+
+        return new TicketClosed(cmd.Closing, now);
     }
 }
 

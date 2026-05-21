@@ -82,6 +82,33 @@ public static class TicketEndpoints
         }
     }
 
+    [WolverinePost("/tickets/{id:guid}/close")]
+    public static async Task<IResult> Close(
+        Guid id,
+        [FromBody] CloseTicketBody body,
+        IDocumentSession session,
+        TimeProvider clock,
+        CancellationToken ct)
+    {
+        var stream = await session.Events.FetchForWriting<Ticket>(id, ct);
+        if (stream.Aggregate is null) return Results.NotFound();
+
+        try
+        {
+            var evt = TicketDecider.Close(
+                stream.Aggregate,
+                new CloseTicket(id, body.Closing),
+                clock.GetUtcNow());
+            stream.AppendOne(evt);
+            await session.SaveChangesAsync(ct);
+            return Results.NoContent();
+        }
+        catch (InvalidTicketCommandException ex)
+        {
+            return Results.BadRequest(new { error = ex.Message });
+        }
+    }
+
     [WolverineGet("/tickets/{id:guid}")]
     public static async Task<IResult> Get(
         Guid id,
@@ -108,3 +135,4 @@ public static class TicketEndpoints
 
 public record AssignTicketBody(string Assignee);
 public record ResolveTicketBody(string Resolution);
+public record CloseTicketBody(string Closing);
